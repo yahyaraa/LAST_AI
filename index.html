@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fixed Pricing Card Component</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Component container for multiple cards */
+        .pricing-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Fixed Pricing Card Component */
+        .pricing-card {
+            width: 320px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            padding: 30px 25px;
+            text-align: left;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.2);
+        }
+
+        .pricing-card.popular::before {
+            content: "🔥 MOST POPULAR";
+            position: absolute;
+            top: 20px;
+            right: -35px;
+            background: #ff6b6b;
+            color: white;
+            padding: 8px 40px;
+            font-size: 12px;
+            font-weight: bold;
+            transform: rotate(45deg);
+            letter-spacing: 1px;
+        }
+
+        .card-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+            line-height: 1.2;
+        }
+
+        .card-price {
+            font-size: 36px;
+            font-weight: 800;
+            color: #667eea;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+        }
+
+        .card-price span {
+            font-size: 16px;
+            font-weight: 400;
+            color: #888;
+        }
+
+        .card-description {
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .features-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 25px 0;
+        }
+
+        .features-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            color: #555;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .features-list li::before {
+            content: "✓";
+            color: #48bb78;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .features-list li.disabled {
+            color: #ccc;
+        }
+
+        .features-list li.disabled::before {
+            content: "✗";
+            color: #f56565;
+        }
+
+        .card-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .card-button:active {
+            transform: scale(0.98);
+        }
+
+        .card-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            color: #333;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            border-left: 4px solid #667eea;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .pricing-grid {
+                gap: 20px;
+            }
+            
+            .pricing-card {
+                width: 100%;
+                max-width: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="pricing-grid" id="pricingGrid">
+        <!-- Cards will be injected via JavaScript -->
+    </div>
+
+    <div class="toast" id="toast">✨ Trial started successfully!</div>
+
+    <script>
+        // Reusable Pricing Card Component
+        class PricingCard {
+            constructor(config) {
+                this.title = config.title || 'Basic Plan';
+                this.price = config.price || 9.99;
+                this.period = config.period || 'month';
+                this.description = config.description || 'Perfect for getting started';
+                this.features = config.features || ['1 GB Storage', 'Basic Support', 'All Core Features'];
+                this.buttonText = config.buttonText || 'Start Trial';
+                this.popular = config.popular || false;
+                this.disabled = config.disabled || false;
+                this.onClick = config.onClick || this.defaultClickHandler;
+            }
+
+            defaultClickHandler() {
+                showToast('✨ Trial started successfully!');
+            }
+
+            render() {
+                const card = document.createElement('div');
+                card.className = `pricing-card ${this.popular ? 'popular' : ''}`;
+                
+                // Create features list
+                const featuresHTML = this.features.map(feature => {
+                    const disabled = feature.disabled || false;
+                    return `<li class="${disabled ? 'disabled' : ''}">${feature.text || feature}</li>`;
+                }).join('');
+
+                card.innerHTML = `
+                    <h2 class="card-title">${this.title}</h2>
+                    <div class="card-price">
+                        $${this.price.toFixed(2)} <span>/ ${this.period}</span>
+                    </div>
+                    <p class="card-description">${this.description}</p>
+                    <ul class="features-list">
+                        ${featuresHTML}
+                    </ul>
+                    <button class="card-button" ${this.disabled ? 'disabled' : ''}>
+                        ${this.buttonText}
+                    </button>
+                `;
+
+                // Add click handler to button
+                const button = card.querySelector('.card-button');
+                if (!this.disabled) {
+                    button.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.onClick(this);
+                    });
+                }
+
+                return card;
+            }
+        }
+
+        // Toast notification function
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initialize cards with different configurations
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('pricingGrid');
+
+            // Create different pricing cards
+            const cards = [
+                new PricingCard({
+                    title: 'Basic Plan',
+                    price: 9.99,
+                    period: 'month',
+                    description: 'Perfect for individuals getting started',
+                    features: [
+                        '1 GB Storage',
+                        'Basic Support',
+                        'All Core Features',
+                        { text: 'API Access', disabled: true },
+                        { text: 'Advanced Analytics', disabled: true }
+                    ],
+                    buttonText: 'Start Free Trial',
+                    onClick: () => showToast('🎉 Basic plan trial activated!')
+                }),
+                
+                new PricingCard({
+                    title: 'Pro Plan',
+                    price: 29.99,
+                    period: 'month',
+                    description: 'Best for growing businesses',
+                    features: [
+                        '10 GB Storage',
+                        'Priority Support',
+                        'All Core Features',
+                        'API Access',
+                        { text: 'Advanced Analytics', disabled: true }
+                    ],
+                    buttonText: 'Start Pro Trial',
+                    popular: true,
+                    onClick: () => showToast('🚀 Pro plan trial activated!')
+                }),
+                
+                new PricingCard({
+                    title: 'Enterprise',
+                    price: 99.99,
+                    period: 'month',
+                    description: 'For large-scale applications',
+                    features: [
+                        '100 GB Storage',
+                        '24/7 Phone Support',
+                        'All Core Features',
+                        'API Access',
+                        'Advanced Analytics'
+                    ],
+                    buttonText: 'Contact Sales',
+                    onClick: () => showToast('📞 Sales team will contact you soon!')
+                })
+            ];
+
+            // Render all cards
+            cards.forEach(card => {
+                grid.appendChild(card.render());
+            });
+        });
+    </script>
+</body>
+</html>
